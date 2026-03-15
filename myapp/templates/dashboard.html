@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | QuizGen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <header class="relative z-50 bg-white shadow-sm">
+        <div class="px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                        <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                </div>
+                <div class="relative group">
+                    <button class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-200 group-hover:border-emerald-500 transition">
+                        {% if request.user.profile.avatar %}
+                            <img src="{{ request.user.profile.avatar.url }}" alt="User Avatar" class="w-full h-full object-cover">
+                        {% else %}
+                            <span class="font-semibold text-emerald-700">{{ request.user.username.0|upper }}</span>
+                        {% endif %}
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 z-20 hidden group-hover:block">
+                        <a href="{% url 'profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                        <a href="{% url 'edit_profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit Profile</a>
+                        <div class="my-1 border-t border-gray-100"></div>
+                        <a href="{% url 'logout' %}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="p-4 sm:p-6 lg:p-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-900">Welcome back, {{ request.user.profile.display_name|default:request.user.username }}!</h1>
+                <p class="text-gray-600">Here's your performance summary.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <div class="lg:col-span-1 space-y-6">
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow text-center">
+                        <img src="{% if request.user.profile.avatar %}{{ request.user.profile.avatar.url }}{% else %}/static/default-avatar.jpeg{% endif %}" alt="User Avatar" class="w-24 h-24 rounded-full mx-auto border-4 border-emerald-500 p-1">
+                        <h2 class="mt-4 text-2xl font-bold text-gray-900">{{ request.user.profile.display_name|default:request.user.username }}</h2>
+                        <p class="text-sm text-gray-500">@{{ request.user.username }}</p>
+                        <p class="mt-1 text-sm text-gray-500">{{ request.user.email }}</p>
+                        <div class="mt-6 flex flex-col space-y-2">
+                            <a href="{% url 'quiz_selection' %}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                Create New Quiz
+                            </a>
+                            <a href="{% url 'quiz_history' %}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors">
+                                <i data-lucide="history" class="w-4 h-4"></i>
+                                View Quiz History
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="bg-white p-4 rounded-2xl shadow">
+                            <i data-lucide="award" class="w-8 h-8 text-emerald-500 mb-2"></i>
+                            <div class="text-3xl font-bold text-gray-900">{{ quizzes_taken }}</div>
+                            <div class="text-sm text-gray-500">Quizzes Taken</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow">
+                            <i data-lucide="target" class="w-8 h-8 text-blue-500 mb-2"></i>
+                            <div class="text-3xl font-bold text-gray-900">{{ average_score|floatformat:1 }}%</div>
+                            <div class="text-sm text-gray-500">Average Score</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow">
+                            <i data-lucide="trophy" class="w-8 h-8 text-amber-500 mb-2"></i>
+                            <div class="text-3xl font-bold text-gray-900">{{ best_score|floatformat:1 }}%</div>
+                            <div class="text-sm text-gray-500">Best Score</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow">
+                            <i data-lucide="flame" class="w-8 h-8 text-orange-500 mb-2"></i>
+                            <div class="text-3xl font-bold text-gray-900">{{ streak }}</div>
+                            <div class="text-sm text-gray-500">Day Streak</div>
+                        </div>
+                    </div> 
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Performance Breakdown</h3>
+                        <div class="h-48 w-48 mx-auto">
+                            <canvas id="performancePieChart"></canvas>
+                        </div>
+                        <div class="mt-4 flex justify-center gap-6 text-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="h-3 w-3 rounded-full bg-emerald-500"></span>
+                                <span class="text-gray-600">Correct</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="h-3 w-3 rounded-full bg-red-500"></span>
+                                <span class="text-gray-600">Incorrect</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Focus Areas</h3>
+                        <div class="space-y-4">
+                            {% if strongest_category %}
+                            <div class="flex items-center gap-4">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center"><i data-lucide="{{ strongest_category.quiz__category__icon_name|default:'trending-up' }}" class="w-6 h-6 text-green-600"></i></div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">{{ strongest_category.quiz__category__name }}</div>
+                                    <div class="text-sm text-gray-500">Your Strongest Subject</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if weakest_category and weakest_category != strongest_category %}
+                            <div class="flex items-center gap-4">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center"><i data-lucide="{{ weakest_category.quiz__category__icon_name|default:'trending-down' }}" class="w-6 h-6 text-red-600"></i></div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">{{ weakest_category.quiz__category__name }}</div>
+                                    <div class="text-sm text-gray-500">Needs Practice</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if not strongest_category %}
+                            <p class="text-sm text-gray-500">Take some quizzes to discover your strengths!</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Achievements</h3>
+                        <div class="space-y-4">
+                            {% for user_achievement in recent_achievements %}
+                            <div class="flex items-center gap-4" title="{{ user_achievement.achievement.description }} - Unlocked on {{ user_achievement.unlocked_at|date:'M d, Y' }}">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                                    <i data-lucide="{{ user_achievement.achievement.icon_name }}" class="w-6 h-6 text-amber-600"></i>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">{{ user_achievement.achievement.name }}</div>
+                                    <div class="text-sm text-gray-500">Unlocked on {{ user_achievement.unlocked_at|date:"F d" }}</div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="text-sm text-gray-500">Complete quizzes and maintain streaks to unlock new achievements!</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Performance Over Time</h3>
+                        <div class="h-64 relative">
+                            <canvas id="performanceChart"></canvas>
+                            <div id="chart-fallback-message" class="absolute inset-0 flex items-center justify-center text-center text-gray-500 hidden">
+                                <div>
+                                    <i data-lucide="bar-chart-3" class="w-12 h-12 mx-auto text-gray-400"></i>
+                                    <p class="mt-2">Complete some quizzes to see your progress chart!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Recent Activity</h3>
+                        <ul class="space-y-4">
+                            {% for activity in recent_activity %}
+                            <li class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-semibold text-gray-800">{{ activity.quiz.title }}</div>
+                                    <div class="text-sm text-gray-500">{{ activity.completed_at|date:"F d, Y" }}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-lg text-gray-900">{{ activity.score|floatformat:1 }}%</div>
+                                    <a href="{% url 'quiz_results' activity.id %}" class="text-sm text-emerald-600 hover:underline">View Details</a>
+                                </div>
+                            </li>
+                            {% empty %}
+                            <li>
+                                <p class="text-sm text-gray-500">You haven't completed any quizzes yet.</p>
+                                <a href="{% url 'quiz_selection' %}" class="mt-2 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors">
+                                    Take Your First Quiz
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2"><i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>Leaderboard</h3>
+                        <ol class="space-y-3">
+                            {% for entry in leaderboard_data %}
+                            <li class="flex items-center gap-4 p-2 rounded-lg {% if entry.is_current_user %}bg-emerald-50 border border-emerald-200{% endif %}">
+                                <span class="font-bold text-lg text-gray-500 w-6 text-center">{{ entry.rank }}</span>
+                                <img src="{{ entry.avatar_url }}" alt="Avatar" class="w-10 h-10 rounded-full object-cover">
+                                <span class="font-semibold text-gray-800 flex-grow">{{ entry.display_name }}</span>
+                                <span class="font-bold text-gray-900">{{ entry.average_score }}%</span>
+                            </li>
+                            {% empty %}
+                            <li>
+                                <p class="text-sm text-gray-500 text-center py-4">Complete a quiz to appear on the leaderboard!</p>
+                            </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Performance by Category</h3>
+                        <div class="h-64 relative">
+                            <canvas id="categoryPerformanceChart"></canvas>
+                            <div id="category-chart-fallback" class="absolute inset-0 flex items-center justify-center text-center text-gray-500 hidden">
+                                <p>Take quizzes in different categories to see your performance breakdown.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+    </main>
+
+    <button id="open-chatbot-btn" class="fixed bottom-8 right-8 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition z-40">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </button>
+    
+    <div id="chatbot-container" class="fixed bottom-24 right-8 z-50 hidden">
+        <div id="chatbot-window" class="w-96 h-[32rem] bg-white rounded-2xl shadow-2xl flex flex-col transition-all">
+            <div class="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg">AI Performance Coach</h3>
+                <button id="close-chatbot-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="chatbot-messages" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-lg max-w-xs self-start bg-gray-200 text-gray-800">
+                    Hello! Ask me about your quiz performance. For example: "What is my average score?"
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatbot-input" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ask a question...">
+                    <button id="chatbot-send-btn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><i data-lucide="send" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ chart_labels|json_script:"chart-labels" }}
+    {{ chart_data|json_script:"chart-data" }}
+    {{ category_chart_labels|json_script:"category-chart-labels" }}
+    {{ category_chart_data|json_script:"category-chart-data" }}
+    {{ pie_chart_data|json_script:"pie-chart-data" }}
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            lucide.createIcons();
+            
+            // --- Chart Script ---
+            const labelsElement = document.getElementById('chart-labels');
+            const dataElement = document.getElementById('chart-data');
+            const ctx = document.getElementById('performanceChart');
+            const fallbackMessage = document.getElementById('chart-fallback-message');
+
+            if (ctx && labelsElement && dataElement && fallbackMessage) {
+                const labels = JSON.parse(labelsElement.textContent);
+                const data = JSON.parse(dataElement.textContent);
+                if (data && data.length > 0) {
+                    new Chart(ctx, {
+                        type: 'line', data: { labels: labels, datasets: [{ label: 'Quiz Score %', data: data, fill: true, borderColor: 'rgb(16, 185, 129)', backgroundColor: 'rgba(16, 185, 129, 0.1)', tension: 0.3, pointRadius: 4, pointBackgroundColor: 'rgb(16, 185, 129)' }] },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+                    });
+                } else {
+                    ctx.style.display = 'none';
+                    fallbackMessage.classList.remove('hidden');
+                }
+            }
+            
+            // --- PIE CHART SCRIPT ---
+            const pieDataElement = document.getElementById('pie-chart-data');
+            const pieCtx = document.getElementById('performancePieChart');
+            
+            if (pieCtx && pieDataElement) {
+                const pieData = JSON.parse(pieDataElement.textContent);
+                if (pieData[0] > 0 || pieData[1] > 0) {
+                    new Chart(pieCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Correct', 'Incorrect'],
+                            datasets: [{
+                                data: pieData,
+                                backgroundColor: ['rgb(16, 185, 129)', 'rgb(239, 68, 68)'],
+                                hoverOffset: 4,
+                                borderWidth: 0,
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '70%' }
+                    });
+                } else {
+                    const context = pieCtx.getContext('2d');
+                    context.textAlign = 'center';
+                    context.textBaseline = 'middle';
+                    context.font = '14px Inter';
+                    context.fillStyle = '#6b7280';
+                    context.fillText('No answer data to display.', pieCtx.canvas.width / 2, pieCtx.canvas.height / 2);
+                }
+            }
+
+            // --- Category Performance Bar Chart Script ---
+            const catLabelsEl = document.getElementById('category-chart-labels');
+            const catDataEl = document.getElementById('category-chart-data');
+            const catCtx = document.getElementById('categoryPerformanceChart');
+            const catFallback = document.getElementById('category-chart-fallback');
+
+            if (catCtx && catLabelsEl && catDataEl && catFallback) {
+                const catLabels = JSON.parse(catLabelsEl.textContent);
+                const catData = JSON.parse(catDataEl.textContent);
+                if (catData && catData.length > 0) {
+                    new Chart(catCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: catLabels,
+                            datasets: [{
+                                label: 'Average Score %',
+                                data: catData,
+                                backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                                borderColor: 'rgb(16, 185, 129)',
+                                borderWidth: 1,
+                                borderRadius: 5,
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100, grid: { display: false } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+                    });
+                } else {
+                    catCtx.style.display = 'none';
+                    catFallback.classList.remove('hidden');
+                }
+            }
+            
+            // --- Chatbot Script ---
+            const chatbotContainer = document.getElementById('chatbot-container');
+            const openChatbotBtn = document.getElementById('open-chatbot-btn');
+            const closeChatbotBtn = document.getElementById('close-chatbot-btn');
+            const chatbotMessages = document.getElementById('chatbot-messages');
+            const chatbotInput = document.getElementById('chatbot-input');
+            const chatbotSendBtn = document.getElementById('chatbot-send-btn');
+
+            if (chatbotContainer && openChatbotBtn && closeChatbotBtn && chatbotMessages && chatbotInput && chatbotSendBtn) {
+                function addMessage(text, sender) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs', sender === 'user' ? 'bg-blue-500' : 'bg-gray-200', sender === 'user' ? 'text-white' : 'text-gray-800', sender === 'user' ? 'ml-auto' : 'mr-auto');
+                    messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    chatbotMessages.appendChild(messageDiv);
+                    chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+                }
+                function toggleChatbot(show) { chatbotContainer.classList.toggle('hidden', !show); }
+                openChatbotBtn.addEventListener('click', () => toggleChatbot(true));
+                closeChatbotBtn.addEventListener('click', () => toggleChatbot(false));
+                async function sendMessage() {
+                    const prompt = chatbotInput.value.trim();
+                    if (!prompt) return;
+                    addMessage(prompt, 'user');
+                    chatbotInput.value = '';
+                    addMessage('<span class="italic">AI Coach is thinking...</span>', 'ai');
+                    try {
+                        const response = await fetch("{% url 'chatbot' %}", {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': "{{ csrf_token }}" },
+                            body: JSON.stringify({ prompt: prompt, context_page: 'dashboard' })
+                        });
+                        const data = await response.json();
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+                        if (data.success) { addMessage(data.response, 'ai'); }
+                        else { addMessage('Sorry, I encountered an error: ' + data.error, 'ai'); }
+                    } catch (error) {
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+                        addMessage('Sorry, there was a network problem.', 'ai');
+                        console.error("Chatbot error:", error);
+                    }
+                }
+                chatbotSendBtn.addEventListener('click', sendMessage);
+                chatbotInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+            }
+        });
+    </script>
+</body>
+</html>

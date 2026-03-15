@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizGen - Create Amazing Quizzes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        .mobile-menu { transform: translateX(-100%); transition: transform 0.3s ease; }
+        .mobile-menu.open { transform: translateX(0); }
+        .category-item.selected { border-color: #059669; background-color: #ecfdf5; transform: scale(1.05); }
+        .difficulty-option.selected { background-color: #059669; color: white; border-color: #059669; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <header class="relative z-50 bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                    </div>
+                    <nav class="hidden md:flex">
+                         <a href="{% url 'dashboard' %}" class="text-gray-600 hover:text-emerald-600 font-medium transition-colors">Dashboard</a>
+                    </nav>
+                </div>
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-gray-100">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="mobile-menu fixed inset-y-0 left-0 w-64 bg-white shadow-xl z-50 md:hidden">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-8">
+                     <div class="flex items-center space-x-2">
+                         <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                         </div>
+                         <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                     </div>
+                     <button id="close-menu-btn" class="p-2 rounded-lg hover:bg-gray-100">
+                         <i data-lucide="x" class="w-6 h-6"></i>
+                     </button>
+                </div>
+                <nav class="space-y-4">
+                     <a href="{% url 'dashboard' %}" class="flex items-center gap-3 text-lg font-medium text-gray-700 hover:text-emerald-600 p-2 rounded-lg hover:bg-gray-50">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        <span>Dashboard</span>
+                     </a>
+                     </nav>
+            </div>
+        </div>
+    </header>
+
+    <section id="create-quiz" class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Create Your Quiz Now</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Select a category, choose your difficulty, and let our AI generate the perfect quiz for you.
+                </p>
+            </div>
+
+            <div class="quiz-form-container max-w-6xl mx-auto p-6 sm:p-10 bg-white rounded-2xl shadow-lg">
+                <div class="mb-10">
+                    <label class="block text-xl font-semibold text-gray-800 mb-6 text-center">1. Select a Category</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                        {% for category in categories %}
+                        <div class="category-item flex flex-col items-center justify-center text-center gap-3 p-4 h-36 bg-white rounded-xl border-4 border-transparent cursor-pointer shadow-md hover:shadow-lg transition-all duration-300" data-id="{{ category.id }}">
+                            <i data-lucide="{{ category.icon_name|default:'box' }}" class="w-10 h-10 text-emerald-600"></i>
+                            <h3 class="font-bold text-gray-800">{{ category.name }}</h3>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-10 max-w-lg mx-auto">
+                    <label for="subcategorySelect" class="block text-xl font-semibold text-gray-800 mb-6 text-center">2. Select Subcategory</label>
+                    <select id="subcategorySelect" class="w-full p-4 border-2 border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition disabled:bg-gray-100" disabled>
+                        <option value="">Select a category first</option>
+                    </select>
+                </div>
+
+                <div class="mb-10 max-w-lg mx-auto">
+                    <label class="block text-xl font-semibold text-gray-800 mb-6 text-center">3. Choose Difficulty</label>
+                    <div class="flex justify-center gap-4">
+                        <div class="difficulty-option flex-1 flex flex-col items-center p-4 border-2 border-gray-300 rounded-lg cursor-pointer" data-value="E"><i data-lucide="leaf" class="w-8 h-8 mb-2"></i><span class="font-semibold">Easy</span></div>
+                        <div class="difficulty-option selected flex-1 flex flex-col items-center p-4 border-2 border-gray-300 rounded-lg cursor-pointer" data-value="M"><i data-lucide="scale" class="w-8 h-8 mb-2"></i><span class="font-semibold">Medium</span></div>
+                        <div class="difficulty-option flex-1 flex flex-col items-center p-4 border-2 border-gray-300 rounded-lg cursor-pointer" data-value="H"><i data-lucide="flame" class="w-8 h-8 mb-2"></i><span class="font-semibold">Hard</span></div>
+                    </div>
+                    <input type="hidden" id="difficultySelect" value="M">
+                </div>
+
+                <div class="mb-10">
+                    <label for="numQuestions" class="block text-xl font-semibold text-gray-800 mb-6 text-center">4. Set Number of Questions</label>
+                    <div class="flex items-center justify-center space-x-4">
+                        <button type="button" class="counter-btn minus w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-3xl font-bold hover:bg-emerald-700 transition-transform duration-200 active:scale-95">-</button>
+                        <input type="number" id="numQuestions" class="w-24 text-center text-2xl font-bold border-2 border-gray-300 rounded-lg p-3" value="10" min="5" max="20" readonly>
+                        <button type="button" class="counter-btn plus w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-3xl font-bold hover:bg-emerald-700 transition-transform duration-200 active:scale-95">+</button>
+                    </div>
+                </div>
+
+                <button class="flex items-center justify-center gap-3 mx-auto px-10 py-4 rounded-lg font-semibold bg-emerald-600 text-white text-lg hover:bg-emerald-700 transition-all duration-300 transform hover:-translate-y-1 shadow-lg" onclick="generateQuiz()">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    Generate Quiz
+                </button>
+                
+                <div id="quiz-form-notifications" class="mt-6 max-w-lg mx-auto"></div>
+                <div id="loading" class="text-center my-8 text-emerald-600" style="display: none;">
+                    <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-emerald-600 mx-auto"></div>
+                    <p class="text-lg font-medium mt-4">Generating quiz questions using AI... Please wait.</p>
+                </div>
+                <div id="result" class="my-6 text-center"></div>
+            </div>
+        </div>
+    </section>
+
+    <button id="open-chatbot-btn" class="fixed bottom-8 right-8 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition z-40">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </button>
+    
+    <div id="chatbot-container" class="fixed bottom-24 right-8 z-50 hidden">
+        <div id="chatbot-window" class="w-96 h-[32rem] bg-white rounded-2xl shadow-2xl flex flex-col transition-all">
+            <div class="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg">AI Performance Coach</h3>
+                <button id="close-chatbot-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="chatbot-messages" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-lg max-w-xs self-start bg-gray-200 text-gray-800">
+                    Hello! Ask me about your quiz performance, or for help choosing a quiz.
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatbot-input" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ask a question...">
+                    <button id="chatbot-send-btn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><i data-lucide="send" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            lucide.createIcons();
+            
+            // --- Mobile Menu ---
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const closeMenuBtn = document.getElementById('close-menu-btn');
+            if (mobileMenuBtn) {
+                mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.add('open'));
+            }
+            if (closeMenuBtn) {
+                closeMenuBtn.addEventListener('click', () => mobileMenu.classList.remove('open'));
+            }
+
+            // --- Quiz Selection Logic ---
+            let selectedCategoryId = null;
+
+            document.querySelectorAll('.category-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('.category-item').forEach(cat => cat.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedCategoryId = this.getAttribute('data-id');
+                    const subcategorySelect = document.getElementById('subcategorySelect');
+                    subcategorySelect.innerHTML = '<option value="">Loading...</option>';
+                    subcategorySelect.disabled = true;
+                    fetch(`/api/get-subcategories/${selectedCategoryId}/`)
+                        .then(response => response.json())
+                        .then(subcategories => {
+                            subcategorySelect.innerHTML = '<option value="">Select Subcategory</option>';
+                            subcategories.forEach(subcat => {
+                                subcategorySelect.innerHTML += `<option value="${subcat.id}">${subcat.name}</option>`;
+                            });
+                            subcategorySelect.disabled = false;
+                        })
+                        .catch(error => {
+                            subcategorySelect.innerHTML = '<option value="">Error loading</option>';
+                            console.error('Error:', error);
+                        });
+                });
+            });
+
+            document.querySelectorAll('.difficulty-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.difficulty-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    document.getElementById('difficultySelect').value = this.getAttribute('data-value');
+                });
+            });
+
+            document.querySelector('.counter-btn.minus').addEventListener('click', () => {
+                const input = document.getElementById('numQuestions');
+                let val = parseInt(input.value);
+                if (val > 5) input.value = val - 1;
+            });
+            document.querySelector('.counter-btn.plus').addEventListener('click', () => {
+                const input = document.getElementById('numQuestions');
+                let val = parseInt(input.value);
+                if (val < 20) input.value = val + 1;
+            });
+            
+            // --- Chatbot Script ---
+            const chatbotContainer = document.getElementById('chatbot-container');
+            const openChatbotBtn = document.getElementById('open-chatbot-btn');
+            const closeChatbotBtn = document.getElementById('close-chatbot-btn');
+            const chatbotMessages = document.getElementById('chatbot-messages');
+            const chatbotInput = document.getElementById('chatbot-input');
+            const chatbotSendBtn = document.getElementById('chatbot-send-btn');
+
+            if (chatbotContainer && openChatbotBtn && closeChatbotBtn && chatbotMessages && chatbotInput && chatbotSendBtn) {
+                function addMessage(text, sender) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs', sender === 'user' ? 'bg-blue-500' : 'bg-gray-200', sender === 'user' ? 'text-white' : 'text-gray-800', sender === 'user' ? 'ml-auto' : 'mr-auto');
+                    messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    chatbotMessages.appendChild(messageDiv);
+                    chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+                }
+
+                function toggleChatbot(show) {
+                    chatbotContainer.classList.toggle('hidden', !show);
+                }
+                
+                openChatbotBtn.addEventListener('click', () => toggleChatbot(true));
+                closeChatbotBtn.addEventListener('click', () => toggleChatbot(false));
+
+                async function sendMessage() {
+                    const prompt = chatbotInput.value.trim();
+                    if (!prompt) return;
+
+                    addMessage(prompt, 'user');
+                    chatbotInput.value = '';
+                    addMessage('<span class="italic">AI Coach is thinking...</span>', 'ai');
+
+                    try {
+                        const response = await fetch("{% url 'chatbot' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCookie('csrftoken')
+                            },
+                            body: JSON.stringify({ prompt: prompt, context_page: 'quiz_selection' })
+                        });
+                        const data = await response.json();
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+
+                        if (data.success) {
+                            addMessage(data.response, 'ai');
+                        } else {
+                            addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+                        }
+                    } catch (error) {
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+                        addMessage('Sorry, there was a network problem.', 'ai');
+                        console.error("Chatbot error:", error);
+                    }
+                }
+
+                chatbotSendBtn.addEventListener('click', sendMessage);
+                chatbotInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') sendMessage();
+                });
+            }
+        });
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function generateQuiz() {
+            const subcategoryId = document.getElementById('subcategorySelect').value;
+            const difficulty = document.getElementById('difficultySelect').value;
+            const numQuestions = document.getElementById('numQuestions').value;
+            const notificationContainer = document.getElementById('quiz-form-notifications');
+
+            // Find selectedCategoryId from the DOM again, in case it's not in scope.
+            const selectedCategoryElem = document.querySelector('.category-item.selected');
+            const selectedCategoryId = selectedCategoryElem ? selectedCategoryElem.getAttribute('data-id') : null;
+
+            if (!selectedCategoryId || !subcategoryId) {
+                notificationContainer.innerHTML = `<div class="flex items-center p-4 text-sm text-red-800 rounded-lg bg-red-50"><i data-lucide="alert-circle" class="w-5 h-5 mr-3"></i><span>Please select a category and subcategory.</span></div>`;
+                lucide.createIcons();
+                setTimeout(() => { notificationContainer.innerHTML = ''; }, 3000);
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').innerHTML = '';
+            notificationContainer.innerHTML = '';
+
+            fetch("{% url 'generate_quiz' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify({
+                    category_id: parseInt(selectedCategoryId),
+                    subcategory_id: parseInt(subcategoryId),
+                    difficulty: difficulty,
+                    num_questions: parseInt(numQuestions)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                const resultContainer = document.getElementById('result');
+                if (data.success) {
+                    const takeQuizUrl = `/quiz/take/${data.quiz_id}/`;
+                    resultContainer.innerHTML = `
+                        <div class="p-6 border-2 border-green-200 bg-green-50 rounded-lg text-green-800">
+                            <h3 class="text-2xl font-bold mb-2 flex items-center justify-center gap-2"><i data-lucide="check-circle" class="w-8 h-8"></i>Quiz Generated!</h3>
+                            <p class="text-lg mb-4">${data.message || 'Your quiz is ready!'}</p>
+                            <a href="${takeQuizUrl}" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                                <i data-lucide="play-circle" class="w-5 h-5"></i> Start Quiz Now
+                            </a>
+                        </div>`;
+                } else {
+                     resultContainer.innerHTML = `
+                        <div class="p-6 border-2 border-red-200 bg-red-50 rounded-lg text-red-800">
+                             <h3 class="text-2xl font-bold mb-2 flex items-center justify-center gap-2"><i data-lucide="x-circle" class="w-8 h-8"></i>Error</h3>
+                             <p class="text-lg">${data.error || 'Failed to generate quiz. Please try again.'}</p>
+                        </div>`;
+                }
+                lucide.createIcons();
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result').innerHTML = `<div class="p-6 border-2 border-red-200 bg-red-50 rounded-lg text-red-800"><p>A network error occurred. Please check your connection and try again.</p></div>`;
+                console.error('Error:', error);
+            });
+        }
+    </script>
+</body>
+</html>

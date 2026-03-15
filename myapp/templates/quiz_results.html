@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="relative z-50 bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                    </div>
+                    <nav class="hidden md:flex">
+                         <a href="{% url 'dashboard' %}" class="text-gray-600 hover:text-emerald-600 font-medium transition-colors">Dashboard</a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="py-12 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-4xl mx-auto space-y-8">
+
+                <div class="bg-white rounded-2xl shadow-lg p-8 text-center">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Quiz Completed!</h2>
+                    <p class="mt-2 text-lg text-gray-600">Here are your results for the {{ quiz_history.quiz.title }} quiz.</p>
+
+                    <div class="my-10">
+                        <div class="relative inline-flex items-center justify-center">
+                            <svg class="w-48 h-48 transform -rotate-90">
+                                <circle class="text-gray-200" stroke-width="12" stroke="currentColor" fill="transparent" r="80" cx="96" cy="96" />
+                                <circle id="score-circle" class="text-emerald-500" stroke-width="12" stroke-linecap="round" stroke="currentColor" fill="transparent" r="80" cx="96" cy="96" data-score="{{ quiz_history.percentage_score }}" />
+                            </svg>
+                            <span class="absolute text-5xl font-bold text-emerald-600">{{ quiz_history.percentage_score|floatformat:0 }}<span class="text-3xl">%</span></span>
+                        </div>
+                    </div>
+
+                    <div class="feedback">
+                        {% with score=quiz_history.percentage_score %}
+                            {% if score >= 80 %}
+                                <h3 class="text-2xl font-semibold text-gray-800">Excellent Work! 🏆</h3>
+                            {% elif score >= 50 %}
+                                <h3 class="text-2xl font-semibold text-gray-800">Good Job! 👍</h3>
+                            {% else %}
+                                <h3 class="text-2xl font-semibold text-gray-800">Keep Practicing! 💪</h3>
+                            {% endif %}
+                        {% endwith %}
+                        <p class="mt-2 text-gray-600 text-lg">
+                            You answered <strong class="text-gray-900">{{ quiz_history.correct_answers }}</strong> out of <strong class="text-gray-900">{{ quiz_history.total_questions }}</strong> questions correctly.
+                        </p>
+                    </div>
+
+                    <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                        <a href="{% url 'quiz_selection' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+                            <i data-lucide="play" class="w-5 h-5"></i>
+                            Take Another Quiz
+                        </a>
+                         <a href="{% url 'quiz_history' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors">
+                            <i data-lucide="history" class="w-5 h-5"></i>
+                            View Quiz History
+                        </a>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-8">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6">Detailed Review</h3>
+                    <div class="space-y-8">
+                        {% for answer in user_answers %}
+                        <div class="question-result border-t border-gray-200 pt-6">
+                            <p class="font-semibold text-gray-800 text-lg">{{ forloop.counter }}. {{ answer.question.text }}</p>
+                            <div class="options-result space-y-3 mt-4">
+                                
+                                {% for option_key, option_text in answer.question.get_options_dict.items %}
+                                    <div class="flex items-center p-3 rounded-lg border-2 
+                                        {% if option_key|stringformat:'s' == answer.question.correct_answer|stringformat:'s' %}
+                                            bg-green-100 border-green-500 text-green-900
+                                        {% elif option_key|stringformat:'s' == answer.selected_option|stringformat:'s' %}
+                                            bg-red-100 border-red-500 text-red-900
+                                        {% else %}
+                                            bg-gray-100 border-gray-200 text-gray-700
+                                        {% endif %}
+                                    ">
+                                        
+                                        {% if option_key|stringformat:'s' == answer.selected_option|stringformat:'s' %}
+                                            <i data-lucide="mouse-pointer-click" class="w-5 h-5 mr-3 flex-shrink-0 text-blue-600" title="Your Answer"></i>
+                                        {% else %}
+                                            <div class="w-5 h-5 mr-3 flex-shrink-0"></div> {% endif %}
+                                        
+                                        <span class="flex-grow">{{ option_key }}) {{ option_text }}</span>
+
+                                        {% if option_key|stringformat:'s' == answer.question.correct_answer|stringformat:'s' %}
+                                            <i data-lucide="check" class="w-5 h-5 ml-3 flex-shrink-0 text-green-600 font-bold" title="Correct Answer"></i>
+                                        {% elif option_key|stringformat:'s' == answer.selected_option|stringformat:'s' %}
+                                            <i data-lucide="x" class="w-5 h-5 ml-3 flex-shrink-0 text-red-600 font-bold" title="Incorrect"></i>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                                
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+    
+    <button id="open-chatbot-btn" class="fixed bottom-8 right-8 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition z-40">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </button>
+    
+    <div id="chatbot-container" class="fixed bottom-24 right-8 z-50 hidden">
+        <div id="chatbot-window" class="w-96 h-[32rem] bg-white rounded-2xl shadow-2xl flex flex-col transition-all">
+            <div class="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg">AI Performance Coach</h3>
+                <button id="close-chatbot-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="chatbot-messages" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-lg max-w-xs self-start bg-gray-200 text-gray-800">
+                    Hello! Ask me about your quiz performance.
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatbot-input" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ask a question...">
+                    <button id="chatbot-send-btn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><i data-lucide="send" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        lucide.createIcons();
+
+        // --- Score Circle Animation ---
+        const circle = document.getElementById('score-circle');
+        if (circle) {
+            const score = circle.dataset.score;
+            const radius = circle.r.baseVal.value;
+            const circumference = 2 * Math.PI * radius;
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            circle.style.strokeDashoffset = circumference;
+            const offset = circumference - (score / 100) * circumference;
+            circle.style.transition = 'stroke-dashoffset 1.5s ease-out';
+            setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+        }
+
+        // --- Chatbot Script ---
+        const chatbotContainer = document.getElementById('chatbot-container');
+        const openChatbotBtn = document.getElementById('open-chatbot-btn');
+        const closeChatbotBtn = document.getElementById('close-chatbot-btn');
+        const chatbotMessages = document.getElementById('chatbot-messages');
+        const chatbotInput = document.getElementById('chatbot-input');
+        const chatbotSendBtn = document.getElementById('chatbot-send-btn');
+
+        if (chatbotContainer && openChatbotBtn && closeChatbotBtn && chatbotMessages && chatbotInput && chatbotSendBtn) {
+            function addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs', sender === 'user' ? 'bg-blue-500' : 'bg-gray-200', sender === 'user' ? 'text-white' : 'text-gray-800', sender === 'user' ? 'ml-auto' : 'mr-auto');
+                messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                chatbotMessages.appendChild(messageDiv);
+                chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+            }
+
+            function toggleChatbot(show) {
+                chatbotContainer.classList.toggle('hidden', !show);
+            }
+            
+            openChatbotBtn.addEventListener('click', () => toggleChatbot(true));
+            closeChatbotBtn.addEventListener('click', () => toggleChatbot(false));
+
+            async function sendMessage() {
+                const prompt = chatbotInput.value.trim();
+                if (!prompt) return;
+
+                addMessage(prompt, 'user');
+                chatbotInput.value = '';
+                addMessage('<span class="italic">AI Coach is thinking...</span>', 'ai');
+
+                try {
+                    const response = await fetch("{% url 'chatbot' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': "{{ csrf_token }}"
+                        },
+                        body: JSON.stringify({ prompt: prompt, context_page: 'quiz_results' })
+                    });
+                    const data = await response.json();
+                    chatbotMessages.removeChild(chatbotMessages.lastChild);
+
+                    if (data.success) {
+                        addMessage(data.response, 'ai');
+                    } else {
+                        addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+                    }
+                } catch (error) {
+                    chatbotMessages.removeChild(chatbotMessages.lastChild);
+                    addMessage('Sorry, there was a network problem.', 'ai');
+                    console.error("Chatbot error:", error);
+                }
+            }
+
+            chatbotSendBtn.addEventListener('click', sendMessage);
+            chatbotInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+        }
+    });
+    </script>
+
+</body>
+</html>

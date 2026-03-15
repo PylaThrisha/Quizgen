@@ -1,0 +1,20 @@
+/* myapp/static/myapp/css/custom_jazzmin.css */
+
+/*
+This single rule targets the login page body, turns it into a flex container,
+and centers everything vertically and horizontally. It also ensures the container
+takes up the full height of the screen.
+*/
+body.login-page {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    height: 100vh !important;
+}
+
+/* This rule ensures your logo has a consistent size and proper spacing */
+.login-logo img {
+    max-width: 280px !important;
+    margin-bottom: 2rem !important;
+}

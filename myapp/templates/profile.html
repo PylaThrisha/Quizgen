@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - QuizGen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #d1fae5 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        /* Updated to emerald gradient theme matching main site */
+        .gradient-bg {
+            background: linear-gradient(135deg, #065f46 0%, #047857 50%, #059669 100%);
+        }
+        
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .floating-element:nth-child(2) {
+            animation-delay: -2s;
+        }
+        
+        .floating-element:nth-child(3) {
+            animation-delay: -4s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 50px auto;
+            /* Changed from white to subtle emerald background */
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+        }
+        
+        /* Updated header to use emerald gradient */
+        .profile-header {
+            background: linear-gradient(135deg, #065f46 0%, #047857 50%, #059669 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .profile-header img {
+            display: block; /* Ensures margin auto works */
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid white;
+            object-fit: cover;
+            margin: 0 auto 15px; /* Centers the image and adds bottom margin */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .profile-header h2 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .profile-header p {
+            margin: 8px 0 0 0;
+            font-size: 16px;
+            opacity: 0.9;
+            color: #d1fae5;
+        }
+        
+        .profile-body {
+            padding: 40px;
+        }
+        
+        .profile-body h3 {
+            margin-top: 0;
+            color: #1f2937;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        
+        .profile-info {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .profile-info div {
+            /* Changed from light gray to white with emerald border */
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #d1fae5;
+            transition: all 0.2s ease;
+        }
+        
+        .profile-info div:hover {
+            /* Updated hover state to match emerald theme */
+            background: #f0fdf4;
+            border-color: #059669;
+        }
+        
+        .profile-info div span:first-child {
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .profile-info div span:last-child {
+            color: #6b7280;
+            font-weight: 500;
+        }
+        
+        /* Updated edit button to use emerald theme */
+        .edit-btn {
+            display: inline-block;
+            margin-top: 32px;
+            background: #059669;
+            color: white;
+            text-decoration: none;
+            padding: 12px 32px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .edit-btn:hover {
+            background: #047857;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(5, 150, 105, 0.3);
+        }
+        
+        /* Floating background elements */
+        .floating-bg {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .floating-bg .floating-element {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+        }
+        
+        .floating-bg .floating-element:nth-child(1) {
+            top: 80px;
+            left: 40px;
+            width: 128px;
+            height: 128px;
+            background: #10b981;
+        }
+        
+        .floating-bg .floating-element:nth-child(2) {
+            top: 160px;
+            right: 80px;
+            width: 96px;
+            height: 96px;
+            background: #34d399;
+        }
+        
+        .floating-bg .floating-element:nth-child(3) {
+            bottom: 128px;
+            left: 25%;
+            width: 160px;
+            height: 160px;
+            background: #6ee7b7;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 20px;
+                border-radius: 12px;
+            }
+            
+            .profile-body {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="relative z-50 bg-white shadow-sm">
+        <div class="px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <a href="{% url 'dashboard' %}" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                        <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                </a>
+                <div class="relative group">
+                    <button class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-200 group-hover:border-emerald-500 transition">
+                        {% if request.user.profile.avatar %}
+                            <img src="{{ request.user.profile.avatar.url }}" alt="User Avatar" class="w-full h-full object-cover">
+                        {% else %}
+                            <span class="font-semibold text-emerald-700">{{ request.user.username.0|upper }}</span>
+                        {% endif %}
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 z-20 hidden group-hover:block">
+                        <a href="{% url 'profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                        <a href="{% url 'edit_profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit Profile</a>
+                        <div class="my-1 border-t border-gray-100"></div>
+                        <a href="{% url 'logout' %}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="floating-bg">
+        <div class="floating-element"></div>
+        <div class="floating-element"></div>
+        <div class="floating-element"></div>
+    </div>
+
+    <div class="container">
+        <div class="profile-header">
+            <img src="{% if request.user.profile.avatar %}{{ request.user.profile.avatar.url }}{% else %}/static/default-avatar.jpeg{% endif %}" alt="Avatar">
+            <h2>{{ request.user.profile.display_name|default:request.user.username }}</h2>
+            <p>{{ request.user.email }}</p>
+        </div>
+        
+        <div class="profile-body">
+            <h3>Profile Details</h3>
+            <div class="profile-info">
+                <div><span>Username:</span> <span>{{ request.user.username }}</span></div>
+                <div><span>Email:</span> <span>{{ request.user.email }}</span></div>
+                <div><span>Display Name:</span> <span>{{ request.user.profile.display_name|default:"Not set" }}</span></div>
+                <div><span>Member Since:</span> <span>{{ request.user.date_joined|date:"F Y" }}</span></div>
+            </div>
+            
+            <a href="{% url 'edit_profile' %}" class="edit-btn">Edit Profile</a>
+            <a href="{% url 'dashboard' %}" class="edit-btn" style="margin-left: 12px;">Go to Dashboard</a>
+        </div>
+    </div>
+
+    <button id="open-chatbot-btn" class="fixed bottom-8 right-8 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition z-40">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </button>
+    
+    <div id="chatbot-container" class="fixed bottom-24 right-8 z-50 hidden">
+        <div id="chatbot-window" class="w-96 h-[32rem] bg-white rounded-2xl shadow-2xl flex flex-col transition-all">
+            <div class="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg">AI Performance Coach</h3>
+                <button id="close-chatbot-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="chatbot-messages" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-lg max-w-xs self-start bg-gray-200 text-gray-800">
+                    Hello! Ask me about your quiz performance. For example: "What is my average score?"
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatbot-input" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ask a question...">
+                    <button id="chatbot-send-btn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><i data-lucide="send" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            lucide.createIcons();
+
+            // --- Chatbot Script ---
+            const chatbotContainer = document.getElementById('chatbot-container');
+            const openChatbotBtn = document.getElementById('open-chatbot-btn');
+            const closeChatbotBtn = document.getElementById('close-chatbot-btn');
+            const chatbotMessages = document.getElementById('chatbot-messages');
+            const chatbotInput = document.getElementById('chatbot-input');
+            const chatbotSendBtn = document.getElementById('chatbot-send-btn');
+
+            if (chatbotContainer && openChatbotBtn && closeChatbotBtn && chatbotMessages && chatbotInput && chatbotSendBtn) {
+                function addMessage(text, sender) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs', sender === 'user' ? 'bg-blue-500' : 'bg-gray-200', sender === 'user' ? 'text-white' : 'text-gray-800', sender === 'user' ? 'ml-auto' : 'mr-auto');
+                    messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    chatbotMessages.appendChild(messageDiv);
+                    chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+                }
+
+                function toggleChatbot(show) {
+                    chatbotContainer.classList.toggle('hidden', !show);
+                }
+                
+                openChatbotBtn.addEventListener('click', () => toggleChatbot(true));
+                closeChatbotBtn.addEventListener('click', () => toggleChatbot(false));
+
+                async function sendMessage() {
+                    const prompt = chatbotInput.value.trim();
+                    if (!prompt) return;
+
+                    addMessage(prompt, 'user');
+                    chatbotInput.value = '';
+                    addMessage('<span class="italic">AI Coach is thinking...</span>', 'ai');
+
+                    try {
+                        const response = await fetch("{% url 'chatbot' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': "{{ csrf_token }}"
+                            },
+                            body: JSON.stringify({ prompt: prompt, context_page: 'profile' })
+                        });
+                        const data = await response.json();
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+
+                        if (data.success) {
+                            addMessage(data.response, 'ai');
+                        } else {
+                            addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+                        }
+                    } catch (error) {
+                        chatbotMessages.removeChild(chatbotMessages.lastChild);
+                        addMessage('Sorry, there was a network problem.', 'ai');
+                        console.error("Chatbot error:", error);
+                    }
+                }
+
+                chatbotSendBtn.addEventListener('click', sendMessage);
+                chatbotInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') sendMessage();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

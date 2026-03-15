@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz History</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="relative z-50 bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <span class="text-xl font-bold text-gray-900">QuizGen</span>
+                    </div>
+                    <nav class="hidden md:flex">
+                         <a href="{% url 'dashboard' %}" class="text-gray-600 hover:text-emerald-600 font-medium transition-colors">Dashboard</a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="py-12 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+
+                <div class="flex justify-between items-center mb-6 border-b border-gray-200 pb-4">
+                    <h2 class="text-3xl font-bold text-gray-900">Quiz History</h2>
+                    {% if quiz_histories %}
+                    <button id="delete-all-btn" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        Delete All History
+                    </button>
+                    {% endif %}
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table id="history-table" class="w-full text-left">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">Quiz Title</th>
+                                <th scope="col" class="px-6 py-3">Score</th>
+                                <th scope="col" class="px-6 py-3">Date Taken</th>
+                                <th scope="col" class="px-6 py-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for history in quiz_histories %}
+                            <tr class="bg-white border-b hover:bg-gray-50" id="history-row-{{ history.id }}">
+                                <td class="px-6 py-4 font-medium text-gray-900">{{ history.quiz.title }}</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 font-semibold leading-tight 
+                                        {% if history.percentage_score >= 80 %} text-green-700 bg-green-100 rounded-full {% elif history.percentage_score >= 50 %} text-yellow-700 bg-yellow-100 rounded-full {% else %} text-red-700 bg-red-100 rounded-full {% endif %}">
+                                        {{ history.percentage_score|floatformat:1 }}%
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">{{ history.created_at|date:"M d, Y" }}</td>
+                                <td class="px-6 py-4 flex items-center justify-center gap-4">
+                                    <a href="{% url 'quiz_results' history.id %}" class="font-medium text-emerald-600 hover:text-emerald-800" title="View Results">
+                                        <i data-lucide="eye" class="w-5 h-5"></i>
+                                    </a>
+                                    <button type="button" class="font-medium text-red-600 hover:text-red-800 delete-single-btn" data-history-id="{{ history.id }}" title="Delete Result">
+                                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr id="no-history-row">
+                                <td colspan="4" class="text-center py-12 text-gray-500">
+                                    <i data-lucide="history" class="w-12 h-12 mx-auto mb-2"></i>
+                                    No quiz history found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="delete-single-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center hidden z-50">
+        <div class="relative mx-auto p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
+                    <i data-lucide="alert-triangle" class="h-6 w-6 text-red-600"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 mt-2">Delete Quiz Result</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500">Are you sure you want to delete this quiz result? This action cannot be undone.</p>
+                </div>
+                <div class="items-center px-4 py-3 gap-2 flex justify-center">
+                    <button id="cancel-single-delete" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
+                    <button id="confirm-single-delete" class="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-all-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center hidden z-50">
+        <div class="relative mx-auto p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
+                    <i data-lucide="alert-triangle" class="h-6 w-6 text-red-600"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 mt-2">Delete All History</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500">Are you sure you want to delete your ENTIRE quiz history? This action cannot be undone.</p>
+                </div>
+                <div class="items-center px-4 py-3 gap-2 flex justify-center">
+                    <button id="cancel-all-delete" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
+                    <button id="confirm-all-delete" class="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="open-chatbot-btn" class="fixed bottom-8 right-8 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition z-40">
+        <i data-lucide="message-circle" class="w-8 h-8"></i>
+    </button>
+    
+    <div id="chatbot-container" class="fixed bottom-24 right-8 z-50 hidden">
+        <div id="chatbot-window" class="w-96 h-[32rem] bg-white rounded-2xl shadow-2xl flex flex-col transition-all">
+            <div class="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg">AI Performance Coach</h3>
+                <button id="close-chatbot-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="chatbot-messages" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-lg max-w-xs self-start bg-gray-200 text-gray-800">
+                    Hello! Ask me about your quiz history
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatbot-input" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ask a question...">
+                    <button id="chatbot-send-btn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><i data-lucide="send" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        lucide.createIcons();
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const singleModal = document.getElementById('delete-single-modal');
+        const allModal = document.getElementById('delete-all-modal');
+        let historyIdToDelete = null;
+
+        // --- Single Delete Logic ---
+        document.querySelectorAll('.delete-single-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                historyIdToDelete = this.dataset.historyId;
+                singleModal.classList.remove('hidden');
+            });
+        });
+
+        document.getElementById('cancel-single-delete').addEventListener('click', () => {
+            singleModal.classList.add('hidden');
+            historyIdToDelete = null;
+        });
+
+        document.getElementById('confirm-single-delete').addEventListener('click', () => {
+            if (!historyIdToDelete) return;
+            
+            fetch(`/api/history/delete/${historyIdToDelete}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById(`history-row-${historyIdToDelete}`).remove();
+                    singleModal.classList.add('hidden');
+                    if (document.querySelector('#history-table tbody').children.length === 0) {
+                         location.reload();
+                    }
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+
+        // --- Delete All Logic ---
+        const deleteAllBtn = document.getElementById('delete-all-btn');
+        if (deleteAllBtn) {
+            deleteAllBtn.addEventListener('click', () => {
+                allModal.classList.remove('hidden');
+            });
+        }
+
+        document.getElementById('cancel-all-delete').addEventListener('click', () => {
+            allModal.classList.add('hidden');
+        });
+        
+        document.getElementById('confirm-all-delete').addEventListener('click', () => {
+            fetch(`/api/history/delete/all/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    allModal.classList.add('hidden');
+                    location.reload();
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+
+        // --- Chatbot Script ---
+        const chatbotContainer = document.getElementById('chatbot-container');
+        const openChatbotBtn = document.getElementById('open-chatbot-btn');
+        const closeChatbotBtn = document.getElementById('close-chatbot-btn');
+        const chatbotMessages = document.getElementById('chatbot-messages');
+        const chatbotInput = document.getElementById('chatbot-input');
+        const chatbotSendBtn = document.getElementById('chatbot-send-btn');
+
+        if (chatbotContainer && openChatbotBtn && closeChatbotBtn && chatbotMessages && chatbotInput && chatbotSendBtn) {
+            function addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs', sender === 'user' ? 'bg-blue-500' : 'bg-gray-200', sender === 'user' ? 'text-white' : 'text-gray-800', sender === 'user' ? 'ml-auto' : 'mr-auto');
+                messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                chatbotMessages.appendChild(messageDiv);
+                chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+            }
+
+            function toggleChatbot(show) {
+                chatbotContainer.classList.toggle('hidden', !show);
+            }
+            
+            openChatbotBtn.addEventListener('click', () => toggleChatbot(true));
+            closeChatbotBtn.addEventListener('click', () => toggleChatbot(false));
+
+            async function sendMessage() {
+                const prompt = chatbotInput.value.trim();
+                if (!prompt) return;
+
+                addMessage(prompt, 'user');
+                chatbotInput.value = '';
+                addMessage('<span class="italic">AI Coach is thinking...</span>', 'ai');
+
+                try {
+                    const response = await fetch("{% url 'chatbot' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: JSON.stringify({ prompt: prompt, context_page: 'quiz_history' })
+                    });
+                    const data = await response.json();
+                    chatbotMessages.removeChild(chatbotMessages.lastChild);
+
+                    if (data.success) {
+                        addMessage(data.response, 'ai');
+                    } else {
+                        addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+                    }
+                } catch (error) {
+                    chatbotMessages.removeChild(chatbotMessages.lastChild);
+                    addMessage('Sorry, there was a network problem.', 'ai');
+                    console.error("Chatbot error:", error);
+                }
+            }
+
+            chatbotSendBtn.addEventListener('click', sendMessage);
+            chatbotInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+        }
+    });
+    </script>
+</body>
+</html>
